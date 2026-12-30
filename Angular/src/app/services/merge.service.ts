@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, mergeMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
 /** Accepted file extensions. Matches MergeController.ConvertToPdfAsync. */
@@ -16,7 +16,6 @@ export const ACCEPTED_EXTENSIONS = [
   '.xlsx',
   '.xls',
   '.pptx',
-  '.ppt',
   '.jpg',
   '.jpeg',
   '.png',
@@ -60,7 +59,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
 export class MergeService {
   private readonly http = inject(HttpClient);
 
-  private readonly endpoint = `${environment.apiBaseUrl}/Merge/MergeDocuments`;
+  private readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/Merge/MergeDocuments`;
 
   /**
    * POST the provided files to /Merge/MergeDocuments as multipart/form-data
@@ -77,9 +76,12 @@ export class MergeService {
       responseType: 'blob',
       reportProgress: false,
     }).pipe(
-      map((res: HttpResponse<Blob>) => {
-        if (!res.ok || !res.body) {
+      mergeMap(async (res: HttpResponse<Blob>) => {
+        if (!res.ok || !res.body?.size) {
           throw new MergeError(res.status, 'Empty response from server.');
+        }
+        if (res.body.type.split(';')[0] !== 'application/pdf' || await res.body.slice(0, 5).text() !== '%PDF-') {
+          throw new MergeError(res.status, 'The server did not return a PDF. Please try again.');
         }
         return res.body;
       }),
@@ -91,9 +93,8 @@ export class MergeService {
         if (err?.status != null && err.status >= 400) {
           const body = err.error;
           if (body instanceof Blob) {
-            // Google Chrome caps Blob.text() at 64KB; slice to stay within quota.
             return new Observable<Blob>((subscriber) => {
-              body
+              body.slice(0, 4096)
                 .text()
                 .then((text) => {
                   subscriber.error(new MergeError(err.status, text || `Request failed with status ${err.status}`));

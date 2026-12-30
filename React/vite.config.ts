@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
+    base: '/convert-and-merge-documents-to-pdf/react/',
     plugins: [react()],
     build: {
       outDir: 'dist',

@@ -1,0 +1,25 @@
+{
+  "name": "convert-merge-pdf-javascript",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@syncfusion/ej2-base": "^35.1.37",
+    "@syncfusion/ej2-buttons": "^35.1.37",
+    "@syncfusion/ej2-inputs": "^35.1.37",
+    "@syncfusion/ej2-material3-theme": "^35.1.37",
+    "@syncfusion/ej2-navigations": "^35.1.37",
+    "@syncfusion/ej2-notifications": "^35.1.37",
+    "@syncfusion/ej2-popups": "^35.1.37"
+  },
+  "devDependencies": {
+    "sass": "^1.109.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
+  }
+}

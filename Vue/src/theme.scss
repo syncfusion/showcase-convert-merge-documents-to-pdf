@@ -1,0 +1,10 @@
+// Material 3 styles for the controls this page uses. The first line keeps the web font out.
+@use '@syncfusion/ej2-material3-theme/styles/base/material3-definition' with ($is-roboto-loaded: true);
+@use '@syncfusion/ej2-material3-theme/styles/base/base' as base;
+@use '@syncfusion/ej2-material3-theme/styles/button/button' as button;
+@use '@syncfusion/ej2-material3-theme/styles/appbar/appbar' as appbar;
+@use '@syncfusion/ej2-material3-theme/styles/card/card' as card;
+@use '@syncfusion/ej2-material3-theme/styles/uploader/uploader' as uploader;
+@use '@syncfusion/ej2-material3-theme/styles/spinner/spinner' as spinner;
+@use '@syncfusion/ej2-material3-theme/styles/toast/toast' as toast;
+@use '@syncfusion/ej2-material3-theme/styles/message/message' as message;

@@ -4,45 +4,69 @@
     ViewData["Title"] = "Convert & Merge Documents to PDF";
 }
 
-<div class="app-root">
+<main class="app-root">
     <header class="hero">
-        <h1 class="hero__title">Convert &amp; Merge Documents to PDF</h1>
-        <p class="hero__tagline">
-            Upload Word, Excel, PowerPoint, HTML, Markdown, XPS, images, or PDF — merge them all into one PDF.
-        </p>
+        <h1 class="hero__title">One PDF. Everything together.</h1>
+        <p class="hero__tagline">Convert your documents and images, then combine them into a single PDF.</p>
+        <ol class="stepper" aria-label="Steps to create your PDF">
+            <li id="stepAdd" class="stepper__step" data-state="active">
+                <span class="stepper__marker"><span class="stepper__digit">1</span></span>
+                <span class="stepper__label">Add files</span>
+            </li>
+            <li id="stepCreate" class="stepper__step" data-state="pending">
+                <span class="stepper__marker"><span class="stepper__digit">2</span></span>
+                <span class="stepper__label">Create PDF</span>
+            </li>
+        </ol>
     </header>
 
-    <main class="panel"
-          id="mergePanel"
-          data-api="@Model.ApiBaseUrl"
-          data-extensions="@IndexModel.AllowedExtensions">
-        <div id="formPane">
-            <p class="hint">
-                Drag &amp; drop files here or browse. Allowed: @IndexModel.AllowedExtensions
-            </p>
-            <div class="dropzone">
-                <ejs-uploader id="uploader"
-                              autoUpload="false"
-                              multiple="true"
-                              allowedExtensions="@IndexModel.AllowedExtensions"
-                              selected="onFileSelected"
-                              removing="onFileRemoving"
-                              change="onFilesChanged">
-                </ejs-uploader>
+    <section class="e-card" aria-label="Document selection">
+        <div class="e-card-content">
+            <div id="loading" class="card" role="status" hidden>
+                <div class="loading">
+                    <div id="spinner" class="spinner-host"></div>
+                    <p class="loading__text">Generating merged PDF…</p>
+                </div>
             </div>
-            <p id="mergeError" class="error" role="alert" hidden></p>
-            <ejs-button id="generate"
-                        cssClass="e-success"
-                        content="Generate PDF"
-                        onclick="onGenerate()">
-            </ejs-button>
+            <div id="converter" class="card"
+                 data-merge-url="@Url.Content("~" + MergeEndpoint.Path)"
+                 data-extensions="@string.Join(',', IndexModel.Extensions)"
+                 data-max-bytes="@IndexModel.MaxFileBytes">
+                <div id="dropzone" class="dropzone">
+                    <span class="dropzone__icon" aria-hidden="true"></span>
+                    <p class="dropzone__title">Drop your files here</p>
+                    <p class="dropzone__subtitle">Mix documents, spreadsheets, slides, images, and PDFs.</p>
+                    <ejs-button id="chooseFiles" type="button" cssClass="e-primary dropzone__cta" content="Choose files"></ejs-button>
+                </div>
+                <div class="uploader-host">
+                    <ejs-uploader id="uploader" autoUpload="false" multiple="true" dropArea="#dropzone"
+                                  minFileSize="1" maxFileSize="@IndexModel.MaxFileBytes"
+                                  allowedExtensions="@string.Join(',', IndexModel.Extensions)">
+                    </ejs-uploader>
+                </div>
+                <p class="formats-row">
+                    @for (var i = 0; i < IndexModel.Groups.Length; i++)
+                    {
+                        if (i > 0)
+                        {
+                            <span class="formats-row__dot">·</span>
+                        }
+                        <span>@IndexModel.Groups[i]</span>
+                    }
+                </p>
+                <details class="formats-details">
+                    <summary>View supported file formats</summary>
+                    <p>@string.Join(" · ", IndexModel.Extensions)</p>
+                </details>
+                <ejs-message id="error" cssClass="error" severity="Error" visible="false"></ejs-message>
+                <div class="card-footer e-card-actions">
+                    <p id="hint" class="card-footer__hint" aria-live="polite">Add at least one file to get started.</p>
+                    <ejs-button id="createPdf" type="button" cssClass="e-primary create-pdf-btn" content="Create PDF →" disabled="true" aria-label="Create PDF"></ejs-button>
+                </div>
+            </div>
         </div>
-        <div id="loadingPane" class="loading" aria-live="polite" aria-busy="true">
-            <div id="spinnerHost" class="spinner-host"></div>
-            <p class="loading__text">Generating merged PDF…</p>
-        </div>
-    </main>
-</div>
+    </section>
+</main>
 
 @section Scripts {
     <script src="~/js/merge.js" asp-append-version="true"></script>

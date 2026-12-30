@@ -1,59 +1,45 @@
-# ConvertMergePdf
+# Convert and Merge Documents to PDF for Angular
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.1.5.
+Choose or drop documents, review their order, remove unwanted entries and select **Create PDF**. The result downloads as `MergedDocument.pdf`.
 
-## Development server
+This folder contains the Angular 19.2.25 client. **Conversion requires a separate instance of the shared .NET 10 document processing API.** Use only files you are authorized to send to that service. Start with synthetic test documents.
 
-To start a local development server, run:
+## Run locally
 
-```bash
-ng serve
+Install Node.js 22 and npm. From the directory containing `package.json`, run
+
+```sh
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open [the development app](http://localhost:4200/). The interface can run before the API is available. To convert documents, configure one of the following options.
 
-## Code scaffolding
+- **Local service.** Leave `apiBaseUrl` empty in `src/environments/environment.ts`. The Angular development server uses `proxy.conf.json` to forward `/Merge` requests to `http://localhost:5183`. For the [shared API](../API), install the .NET 10 SDK and run the command below in a separate terminal from its `ConvertAndMergeDocumentsToPdf` project directory. For another local port, change the proxy target and restart Angular.
+- **Hosted service.** Set `apiBaseUrl` in `src/environments/environment.ts` to the service base URL supplied by your API administrator. Exclude the operation path. Configure the API to allow the client origin for cross-origin requests. Restart Angular or rebuild.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```sh
+dotnet run --launch-profile http
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The client sends one multipart `POST /Merge/MergeDocuments` with repeated `files` fields in queue order. It checks the response type and PDF signature before downloading.
 
-```bash
-ng generate --help
-```
+## Syncfusion controls and licensing
 
-## Building
+The app uses Syncfusion 35.1 AppBar, Card, Uploader, Button, Spinner and Toast, with local Material 3 styles and icons. The lockfile records exact dependency versions.
 
-To build the project run:
+For a licensed build, supply the appropriate Syncfusion JavaScript license through your organization's build process using `syncfusionLicenseKey` in `src/environments/environment.ts`. The client reads this file for both development and production builds. Without a key, a trial notice may cover the header on small screens. Client configuration is visible to browsers. Keep server credentials out of it and keep license values out of source control. Configure the shared service's `SYNCFUSION_LICENSE_KEY` separately on the server.
 
-```bash
-ng build
-```
+## Build and verify
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Run `npm run build`. Serve `dist/convert-merge-pdf/browser` at the site root. For another path, or to set the API address and license key without editing files, set the `BASE_PATH`, `API_BASE_URL` and `SYNCFUSION_LICENSE_KEY` environment variables for the build. Start and end `BASE_PATH` with a slash. The Angular development proxy is inactive when serving the production build. Configure a server-side `/Merge` proxy or supply the hosted API base before building.
 
-## Running unit tests
+1. Select two one-page PDFs with different headings. Check the file count, remove one, then add it again.
+2. Select **Create PDF** and verify the two pages appear in the displayed order.
+3. Try an empty file. Check that it is rejected and that a valid file can still be selected.
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+## Limits and compatibility
 
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Files must be nonempty and at most 30,000,000 bytes each. The service or proxy may impose a lower limit on the entire request.
+- The queue resets after each conversion attempt. Only the theme preference persists in the browser.
+- The picker recognizes 16 extensions. Fourteen converted successfully on the tested service. **HTM and HTML** failed on macOS because the server lacked the required Blink runtime files. The older `.ppt` format is not accepted, so save those files as `.pptx`. PPTX converted successfully. Verify these formats on your target server before relying on them.

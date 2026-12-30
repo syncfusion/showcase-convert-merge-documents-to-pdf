@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ConvertMerge.Client\ConvertMerge.Client.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+    <PackageReference Include="Syncfusion.Blazor.Themes" Version="35.1.43" GeneratePathProperty="true" />
+    <EmbeddedResource Include="$(PkgSyncfusion_Blazor_Themes)/staticwebassets/material3.css" LogicalName="Material3.css" />
+  </ItemGroup>
+
+</Project>

@@ -5,7 +5,7 @@ import { appConfig } from './app/app.config';
 import { AppComponent } from './app/app.component';
 
 // Syncfusion license registration — no watermark.
-registerLicense(environment.syncfusionLicenseKey);
+if (environment.syncfusionLicenseKey) registerLicense(environment.syncfusionLicenseKey);
 
 bootstrapApplication(AppComponent, appConfig)
   .catch((err) => console.error(err));

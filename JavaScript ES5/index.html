@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Convert your documents and images, then combine them into a single PDF." />
+    <title>Convert &amp; Merge Documents to PDF</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="lib/syncfusion/material3.css" />
+    <link rel="stylesheet" href="css/site.css" />
+  </head>
+  <body>
+    <header id="appbar">
+      <a href="./" aria-label="Syncfusion"><div class="syncfusion-logo"></div></a>
+      <span class="appbar-title">PDF Converter &amp; Merger</span>
+      <button id="themeSwitch" type="button"></button>
+    </header>
+
+    <main class="app-root">
+      <header class="hero">
+        <h1 class="hero__title">One PDF. Everything together.</h1>
+        <p class="hero__tagline">Convert your documents and images, then combine them into a single PDF.</p>
+        <ol class="stepper" aria-label="Steps to create your PDF">
+          <li id="stepAdd" class="stepper__step" data-state="active">
+            <span class="stepper__marker"><span class="stepper__digit">1</span></span>
+            <span class="stepper__label">Add files</span>
+          </li>
+          <li id="stepCreate" class="stepper__step" data-state="pending">
+            <span class="stepper__marker"><span class="stepper__digit">2</span></span>
+            <span class="stepper__label">Create PDF</span>
+          </li>
+        </ol>
+      </header>
+
+      <section class="e-card" aria-label="Document selection">
+        <div class="e-card-content">
+          <div id="loading" class="card" role="status" hidden>
+            <div class="loading">
+              <div id="spinner" class="spinner-host"></div>
+              <p class="loading__text">Generating merged PDF…</p>
+            </div>
+          </div>
+          <div id="selection" class="card">
+            <div id="dropArea" class="dropzone">
+              <span class="dropzone__icon" aria-hidden="true"></span>
+              <p class="dropzone__title">Drop your files here</p>
+              <p class="dropzone__subtitle">Mix documents, spreadsheets, slides, images, and PDFs.</p>
+              <button id="chooseFiles" type="button">Choose files</button>
+            </div>
+            <div class="uploader-host">
+              <input id="uploader" name="files" type="file" />
+            </div>
+            <p class="formats-row">
+              <span>Word</span><span class="formats-row__dot">·</span>
+              <span>Excel</span><span class="formats-row__dot">·</span>
+              <span>PowerPoint</span><span class="formats-row__dot">·</span>
+              <span>PDF</span><span class="formats-row__dot">·</span>
+              <span>Images</span><span class="formats-row__dot">·</span>
+              <span>More</span>
+            </p>
+            <details class="formats-details">
+              <summary>View supported file formats</summary>
+              <p id="formats"></p>
+            </details>
+            <div id="error"></div>
+            <div class="card-footer e-card-actions">
+              <p id="hint" class="card-footer__hint" aria-live="polite"></p>
+              <button id="createPdf" type="button" aria-label="Create PDF">Create PDF →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- Order matters: each Syncfusion file uses the ones above it. -->
+    <script src="lib/syncfusion/ej2-base.min.js"></script>
+    <script src="lib/syncfusion/ej2-data.min.js"></script>
+    <script src="lib/syncfusion/ej2-buttons.min.js"></script>
+    <script src="lib/syncfusion/ej2-splitbuttons.min.js"></script>
+    <script src="lib/syncfusion/ej2-lists.min.js"></script>
+    <script src="lib/syncfusion/ej2-popups.min.js"></script>
+    <script src="lib/syncfusion/ej2-inputs.min.js"></script>
+    <script src="lib/syncfusion/ej2-navigations.min.js"></script>
+    <script src="lib/syncfusion/ej2-notifications.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

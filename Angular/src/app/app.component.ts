@@ -1,156 +1,121 @@
-import { ChangeDetectorRef, Component, ElementRef, NgZone, ViewChild, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { AfterViewInit, effect, Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { AppBarModule } from '@syncfusion/ej2-angular-navigations';
-import {
-  UploaderModule,
-  UploaderComponent,
-} from '@syncfusion/ej2-angular-inputs';
+import { UploaderModule, UploaderComponent, RemovingEventArgs, SelectedEventArgs } from '@syncfusion/ej2-angular-inputs';
+import { ToastUtility } from '@syncfusion/ej2-notifications';
 import { createSpinner, hideSpinner, showSpinner } from '@syncfusion/ej2-popups';
-import {
-  ACCEPTED_EXTENSIONS,
-  DOWNLOAD_FILENAME,
-  MergeService,
-  MergeError,
-  downloadBlob,
-} from './services/merge.service';
+import { firstValueFrom } from 'rxjs';
+import { ACCEPTED_EXTENSIONS, DOWNLOAD_FILENAME, MergeService, downloadBlob, formatKB } from './services/merge.service';
 
-interface SelectedFile {
-  id: string;
-  file: File;
+const themeKey = 'convert-and-merge-documents-to-pdf-theme';
+
+function prefersDark(): boolean {
+  try { return localStorage.getItem(themeKey) === 'dark'; }
+  catch { return false; }
 }
+
+const fileKey = (file: File) => JSON.stringify([file.name, file.size]);
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, ButtonModule, AppBarModule, UploaderModule],
+  imports: [ButtonModule, AppBarModule, UploaderModule],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
-export class AppComponent {
+export class AppComponent implements AfterViewInit {
   private readonly mergeService = inject(MergeService);
-  private readonly zone = inject(NgZone);
-  private readonly changeDetector = inject(ChangeDetectorRef);
+  @ViewChild(UploaderComponent) private uploader!: UploaderComponent;
+  @ViewChild('spinnerHost') private spinner!: ElementRef<HTMLDivElement>;
 
-  protected readonly acceptedExtensions = ACCEPTED_EXTENSIONS;
+  protected readonly dark = signal(prefersDark());
+  protected readonly maxFileBytes = 30_000_000;
+
+  constructor() {
+    effect(() => {
+      const dark = this.dark();
+      document.documentElement.classList.toggle('dark', dark);
+      try { localStorage.setItem(themeKey, dark ? 'dark' : 'light'); }
+      catch { /* Keep the in-memory preference when storage is unavailable. */ }
+    });
+  }
+
   protected readonly acceptAttr = ACCEPTED_EXTENSIONS.join(',');
-  private readonly acceptedSet = new Set(ACCEPTED_EXTENSIONS.map((e) => e.toLowerCase()));
-
-  protected readonly files = signal<SelectedFile[]>([]);
+  protected readonly formats = ACCEPTED_EXTENSIONS.join(' · ');
+  protected readonly groups = ['Word', 'Excel', 'PowerPoint', 'PDF', 'Images', 'More'];
+  protected readonly files = signal<File[]>([]);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal('');
+  protected readonly hint = computed(() => {
+    const files = this.files();
+    if (!files.length) return 'Add at least one file to get started.';
+    const total = files.reduce((sum, file) => sum + file.size, 0);
+    return `${files.length} file${files.length === 1 ? '' : 's'} · ${formatKB(total)} selected. Try Create PDF.`;
+  });
 
-  @ViewChild(UploaderComponent) private uploaderRef?: UploaderComponent;
-  @ViewChild('spinnerHost') private spinnerHost?: ElementRef<HTMLDivElement>;
-  private spinnerReady = false;
-
-  private syncSpinner(active: boolean): void {
-    const host = this.spinnerHost?.nativeElement;
-    if (!host) {
-      return;
-    }
-    if (!this.spinnerReady) {
-      createSpinner({ target: host, type: 'Material3' });
-      this.spinnerReady = true;
-    }
-    if (active) {
-      showSpinner(host);
-    } else {
-      hideSpinner(host);
-    }
+  ngAfterViewInit(): void {
+    createSpinner({ target: this.spinner.nativeElement, type: 'Material3' });
+    // The visible Choose files button replaces the default browse row.
+    this.uploader.element.parentElement?.querySelector('button')?.setAttribute('tabindex', '-1');
   }
 
-  /**
-   * EJ2 `selected` event. `rawFile` is still a real `File` here (base64
-   * encoding happens later during actual upload), and this event fires for
-   * both browse and drag-and-drop — so we can validate synchronously and
-   * `e.preventDefault()` to drop disallowed files.
-   */
-  protected onSelected(e: any): void {
-    const info: any[] = e.filesData || [];
-    const valid: SelectedFile[] = [];
+  protected chooseFiles(): void {
+    if (!this.loading()) this.uploader.element.click();
+  }
+
+  protected onSelected(event: SelectedEventArgs): void {
+    if (this.loading()) { event.cancel = true; return; }
+    const seen = new Set(this.files().map(fileKey));
+    const additions: File[] = [];
     const rejected: string[] = [];
-
-    for (const item of info) {
-      const raw = item.rawFile as File | undefined;
-      const ext = (item.name as string)
-        .slice((item.name as string).lastIndexOf('.'))
-        .toLowerCase();
-      if (raw instanceof File && this.acceptedSet.has(ext)) {
-        valid.push({
-          id: `${item.id ?? item.name}-${item.size}`,
-          file: raw,
-        });
-      } else if (raw instanceof File) {
-        rejected.push(item.name as string);
+    const keep = event.filesData.filter(info => {
+      const file = info.rawFile;
+      if (!(file instanceof File)) return false;
+      if (!ACCEPTED_EXTENSIONS.includes(file.name.slice(file.name.lastIndexOf('.')).toLowerCase())) {
+        rejected.push('Unsupported file type: ' + file.name);
+        return false;
       }
-    }
-
-    if (rejected.length > 0) {
-      e.preventDefault();
-      this.error.set(`Unsupported file type(s): ${rejected.join(', ')}`);
-      return;
-    }
-
-    if (valid.length > 0) {
-      this.error.set(null);
-      this.files.update((prev) => {
-        const seen = new Set(prev.map((f) => `${f.file.name}-${f.file.size}`));
-        const additions = valid.filter(
-          (f) => !seen.has(`${f.file.name}-${f.file.size}`),
-        );
-        return [...prev, ...additions];
-      });
-    }
+      if (!file.size || file.size > this.maxFileBytes) {
+        rejected.push((file.size ? 'File exceeds 30 MB: ' : 'Empty file: ') + file.name);
+        return false;
+      }
+      if (seen.has(fileKey(file))) return false;
+      seen.add(fileKey(file));
+      additions.push(file);
+      return true;
+    });
+    this.error.set(rejected.join(' · '));
+    event.cancel = !keep.length;
+    if (event.cancel) return;
+    event.isModified = true;
+    event.modifiedFilesData = keep;
+    this.files.update(files => [...files, ...additions]);
   }
 
-  /** EJ2 `removing` event fires locally (autoUpload off). No server call. */
-  protected onRemoving(e: any): void {
-    const removedNames = new Set(
-      ((e?.filesData as any[]) || []).map((f) => f.name as string),
-    );
-    this.error.set(null);
-    this.files.update((prev) =>
-      prev.filter((f) => !removedNames.has(f.file.name)),
-    );
+  protected onRemoving(event: RemovingEventArgs): void {
+    const removed = new Set(event.filesData.map(info => info.rawFile));
+    this.files.update(files => files.filter(file => !removed.has(file)));
+    this.error.set('');
   }
 
-  protected onGenerate(): void {
-    const current = this.files();
-    if (current.length === 0) {
-      this.error.set('Please add at least one file before generating a PDF.');
-      return;
-    }
-    this.error.set(null);
+  protected async onGenerate(): Promise<void> {
+    if (this.loading() || !this.files().length) return;
     this.loading.set(true);
-    this.changeDetector.detectChanges();
-    this.syncSpinner(true);
-
-    this.mergeService.merge(current.map((f) => f.file)).subscribe({
-      next: (blob) => {
-        downloadBlob(blob, DOWNLOAD_FILENAME);
-        this.afterGenerate();
-      },
-      error: (err: unknown) => {
-        const message =
-          err instanceof MergeError
-            ? err.message
-            : `Unexpected error: ${(err as Error)?.message ?? err}`;
-        this.zone.run(() => {
-          this.error.set(message);
-          this.loading.set(false);
-          this.syncSpinner(false);
-        });
-      },
-    });
-  }
-
-  private afterGenerate(): void {
-    this.zone.run(() => {
-      this.loading.set(false);
-      this.syncSpinner(false);
+    this.error.set('');
+    showSpinner(this.spinner.nativeElement);
+    try {
+      const pdf = await firstValueFrom(this.mergeService.merge(this.files()));
+      downloadBlob(pdf, DOWNLOAD_FILENAME);
+      ToastUtility.show({
+        content: DOWNLOAD_FILENAME + ' downloaded.', cssClass: 'app-toast',
+        position: { X: 'Right', Y: 'Top' }, timeOut: 4000, showCloseButton: true,
+      });
+    } catch (err) {
+      this.error.set(err instanceof Error ? err.message : 'Unable to create PDF. Please try again.');
+    } finally {
+      hideSpinner(this.spinner.nativeElement);
+      this.uploader.clearAll();
       this.files.set([]);
-      this.uploaderRef?.clearAll();
-    });
+      this.loading.set(false);
+    }
   }
 }
-

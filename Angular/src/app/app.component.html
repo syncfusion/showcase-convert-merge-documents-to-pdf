@@ -1,53 +1,63 @@
-﻿<ejs-appbar colorMode="Light" [isSticky]="true">
-  <a href="/" aria-label="Syncfusion">
-    <div class="syncfusion-logo"></div>
-  </a>
-  <span class="appbar-title">Convert & Merge Documents to PDF</span>
+<ejs-appbar colorMode="Light" [isSticky]="true">
+  <a href="/" aria-label="Syncfusion"><div class="syncfusion-logo"></div></a>
+  <span class="appbar-title">PDF Converter &amp; Merger</span>
+  <button ejs-button type="button" cssClass="e-flat theme-switch"
+    [attr.aria-label]="dark() ? 'Switch to light theme' : 'Switch to dark theme'"
+    (click)="dark.set(!dark())">{{ dark() ? 'Light' : 'Dark' }}</button>
 </ejs-appbar>
 
-<div class="app-root">
+<main class="app-root">
   <header class="hero">
-    <h1 class="hero__title">Convert & Merge Documents to PDF</h1>
-    <p class="hero__tagline">
-      Upload Word, Excel, PowerPoint, HTML, Markdown, XPS, images, or PDF — merge them all
-      into one PDF.
-    </p>
+    <h1 class="hero__title">One PDF. Everything together.</h1>
+    <p class="hero__tagline">Convert your documents and images, then combine them into a single PDF.</p>
+    <ol class="stepper" aria-label="Steps to create your PDF">
+      <li class="stepper__step" [attr.data-state]="files().length ? 'done' : 'active'">
+        <span class="stepper__marker"><span class="stepper__digit">1</span></span>
+        <span class="stepper__label">Add files</span>
+      </li>
+      <li class="stepper__step" [attr.data-state]="loading() ? 'done' : files().length ? 'active' : 'pending'">
+        <span class="stepper__marker"><span class="stepper__digit">2</span></span>
+        <span class="stepper__label">Create PDF</span>
+      </li>
+    </ol>
   </header>
 
-  <main class="panel">
-    @if (loading()) {
-      <div class="loading" aria-live="polite" aria-busy="true">
+  <section class="e-card" aria-label="Document selection">
+    <div class="e-card-content">
+      <div class="loading" role="status" [hidden]="!loading()">
         <div #spinnerHost class="spinner-host"></div>
         <p class="loading__text">Generating merged PDF…</p>
       </div>
-    } @else {
-      <p class="hint">
-        Drag &amp; drop files here or browse. Allowed: {{ acceptedExtensions.join(', ') }}
-      </p>
-
-      <div class="dropzone">
-        <ejs-uploader
-          [autoUpload]="false"
-          [multiple]="true"
-          [allowedExtensions]="acceptAttr"
-          (selected)="onSelected($event)"
-          (removing)="onRemoving($event)"
-        ></ejs-uploader>
+      <div class="card" [hidden]="loading()">
+        <div #dropzone class="dropzone">
+          <span class="dropzone__icon" aria-hidden="true"></span>
+          <p class="dropzone__title">Drop your files here</p>
+          <p class="dropzone__subtitle">Mix documents, spreadsheets, slides, images, and PDFs.</p>
+          <button ejs-button cssClass="e-primary dropzone__cta" type="button" (click)="chooseFiles()">Choose files</button>
+        </div>
+        <div class="uploader-host">
+          <ejs-uploader [autoUpload]="false" [multiple]="true" [dropArea]="dropzone"
+            [minFileSize]="1" [maxFileSize]="maxFileBytes"
+            [allowedExtensions]="acceptAttr" (selected)="onSelected($event)" (removing)="onRemoving($event)">
+          </ejs-uploader>
+        </div>
+        <p class="formats-row">
+          @for (group of groups; track group) {
+            @if (!$first) { <span class="formats-row__dot">·</span> }
+            <span>{{ group }}</span>
+          }
+        </p>
+        <details class="formats-details">
+          <summary>View supported file formats</summary>
+          <p>{{ formats }}</p>
+        </details>
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <div class="card-footer e-card-actions">
+          <p class="card-footer__hint" aria-live="polite">{{ hint() }}</p>
+          <button ejs-button cssClass="e-primary create-pdf-btn" type="button" [disabled]="!files().length || loading()"
+            (click)="onGenerate()" aria-label="Create PDF">Create PDF →</button>
+        </div>
       </div>
-
-      @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-      }
-
-      <button
-        ejs-button
-        cssClass="e-success generate-btn"
-        [disabled]="files().length === 0"
-        (click)="onGenerate()"
-        aria-label="Generate PDF"
-      >
-        Generate PDF
-      </button>
-    }
-  </main>
-</div>
+    </div>
+  </section>
+</main>

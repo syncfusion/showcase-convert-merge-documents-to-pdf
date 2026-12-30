@@ -1,0 +1,12 @@
+{
+  "name": "convert-merge-pdf-javascript-es5",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.js",
+    "start": "http-server . -a localhost -p 5200 -c-1 -d false"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

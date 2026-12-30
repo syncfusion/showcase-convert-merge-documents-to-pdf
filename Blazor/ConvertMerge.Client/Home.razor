@@ -1,0 +1,171 @@
+@page "/"
+@rendermode InteractiveAuto
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.Cards
+@using Syncfusion.Blazor.Inputs
+@using Syncfusion.Blazor.Navigations
+@using Syncfusion.Blazor.Notifications
+@using Syncfusion.Blazor.Spinner
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<PageTitle>Convert and Merge Documents to PDF</PageTitle>
+<SfAppBar ColorMode="AppBarColor.Light" IsSticky="true">
+    <a href="/" aria-label="Syncfusion"><div class="syncfusion-logo"></div></a>
+    <span class="appbar-title">PDF Converter &amp; Merger</span>
+    <SfButton CssClass="e-flat theme-switch" Disabled="@(!ready)" aria-label="@(dark ? "Switch to light theme" : "Switch to dark theme")" OnClick="ToggleTheme">@(dark ? "Light" : "Dark")</SfButton>
+</SfAppBar>
+
+<main @ref="root" class="app-root" data-renderer="@RendererInfo.Name" data-interactive="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()">
+    <header class="hero">
+        <h1 class="hero__title">One PDF. Everything together.</h1>
+        <p class="hero__tagline">Convert your documents and images, then combine them into a single PDF.</p>
+        <ol class="stepper" aria-label="Steps to create your PDF">
+            <li class="stepper__step" data-state="@(files.Length > 0 ? "done" : "active")">
+                <span class="stepper__marker"><span class="stepper__digit">1</span></span>
+                <span class="stepper__label">Add files</span>
+            </li>
+            <li class="stepper__step" data-state="@(busy ? "done" : files.Length > 0 ? "active" : "pending")">
+                <span class="stepper__marker"><span class="stepper__digit">2</span></span>
+                <span class="stepper__label">Create PDF</span>
+            </li>
+        </ol>
+    </header>
+    <SfCard CssClass="card">
+        <CardContent>
+            @if (busy)
+            {
+                <div class="loading" aria-busy="true">
+                    <div class="spinner-host"><SfSpinner Visible="true" Type="SpinnerType.Material3" /></div>
+                    <p class="loading__text" role="status">Generating merged PDF…</p>
+                    <SfButton CssClass="e-outline" OnClick="Cancel">Cancel</SfButton>
+                </div>
+            }
+            <div class="selection" hidden="@busy">
+            <div class="dropzone">
+                <span class="dropzone__icon" aria-hidden="true"></span>
+                <p class="dropzone__title">Drop your files here</p>
+                <p class="dropzone__subtitle">Mix documents, spreadsheets, slides, images, and PDFs.</p>
+                <SfButton Disabled="@(!ready)" CssClass="e-primary dropzone__cta">Choose files</SfButton>
+                <div hidden>
+                    <SfUploader ID="documents" AutoUpload="false" ShowFileList="false" AllowMultiple="true"
+                                MinFileSize="1" MaxFileSize="@MaxBytes" AllowedExtensions="@Extensions" DropArea=".dropzone">
+                        <UploaderEvents FileSelected="CancelAutoQueue" />
+                    </SfUploader>
+                </div>
+            </div>
+            @if (files.Length > 0)
+            {
+                <ul class="file-queue" aria-label="Selected files">
+                    @foreach (var file in files)
+                    {
+                        <li @key="file.Id" class="e-upload-file-list">
+                            <span class="e-file-name">@file.Name</span>
+                            <span class="e-file-size">@Size(file.Size)</span>
+                            <SfButton CssClass="e-flat e-file-remove-btn" aria-label="@($"Remove {file.Name}")" OnClick="@(() => Remove(file.Id))">×</SfButton>
+                        </li>
+                    }
+                </ul>
+            }
+            <p class="formats-row">
+                @foreach (var group in Groups)
+                {
+                    @if (group != Groups[0]) { <span class="formats-row__dot">·</span> }
+                    <span>@group</span>
+                }
+            </p>
+            <details class="formats-details">
+                <summary>View supported file formats</summary>
+                <p>@Extensions.Replace(",", " · ")</p>
+            </details>
+            @if (error.Length > 0) { <p class="error" role="alert">@error</p> }
+            <div class="card-footer e-card-actions">
+                <p class="card-footer__hint" aria-live="polite">@Hint</p>
+                <SfButton CssClass="e-primary create-pdf-btn" aria-label="Create PDF" Disabled="@(!ready || busy || files.Length == 0)" OnClick="Generate">Create PDF →</SfButton>
+            </div>
+            </div>
+        </CardContent>
+    </SfCard>
+    <SfToast @ref="toast" Timeout="4500" ShowCloseButton="true" />
+</main>
+
+@code {
+    const int MaxBytes = 30_000_000;
+    const string Extensions = ".pdf,.doc,.docx,.dot,.dotx,.rtf,.xlsx,.xls,.pptx,.jpg,.jpeg,.png,.html,.htm,.xps,.md";
+    static readonly string[] Groups = ["Word", "Excel", "PowerPoint", "PDF", "Images", "More"];
+    public record Entry(int Id, string Name, long Size);
+    Entry[] files = [];
+    string error = "";
+    bool ready, dark, busy, disposed;
+    ElementReference root;
+    DotNetObjectReference<Home>? self;
+    IJSObjectReference? queue;
+    SfToast toast = default!;
+    static string Size(long bytes) => (bytes / 1024d).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " KB";
+    string Hint => files.Length == 0 ? "Add at least one file to get started." :
+        $"{files.Length} file{(files.Length == 1 ? "" : "s")} · {Size(files.Sum(f => f.Size))} selected. Try Create PDF.";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        self = DotNetObjectReference.Create(this);
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./queue.js");
+        queue = await module.InvokeAsync<IJSObjectReference>("bind", root, self, Extensions, MaxBytes);
+        dark = await queue.InvokeAsync<bool>("theme");
+        ready = true;
+        StateHasChanged();
+    }
+
+    // The browser holds original File objects. Never start a second, circuit-backed transfer.
+    static void CancelAutoQueue(SelectedEventArgs args) => args.Cancel = true;
+    [JSInvokable]
+    public Task UpdateQueue(Entry[] entries, string message)
+    {
+        if (busy || disposed) return Task.CompletedTask;
+        files = entries;
+        error = message;
+        return InvokeAsync(StateHasChanged);
+    }
+    async Task ToggleTheme() => dark = await queue!.InvokeAsync<bool>("theme", !dark);
+    async Task Remove(int id) => await queue!.InvokeVoidAsync("remove", id);
+    async Task Cancel()
+    {
+        if (busy && queue is not null) await queue.InvokeVoidAsync("cancel");
+    }
+
+    async Task Generate()
+    {
+        if (!ready || busy || files.Length == 0 || queue is null) return;
+        busy = true;
+        error = "";
+        try
+        {
+            // The interop result is a status message only. File bytes stay in the browser.
+            error = await queue.InvokeAsync<string>("merge", CancellationToken.None, []);
+            if (!disposed && error.Length == 0)
+                await toast.ShowAsync(new ToastModel { Content = "MergedDocument.pdf downloaded." });
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { error = "Unable to create the PDF. Select files and try again."; }
+        finally
+        {
+            files = [];
+            busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try
+        {
+            if (queue is not null)
+            {
+                await queue.InvokeVoidAsync("dispose");
+                await queue.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        finally { self?.Dispose(); }
+    }
+}

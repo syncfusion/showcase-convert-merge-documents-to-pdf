@@ -2,15 +2,16 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace ConvertAndMergeDocumentsToPdf.Web.Pages;
 
-public class IndexModel(IConfiguration configuration) : PageModel
+public class IndexModel : PageModel
 {
-    public const string AllowedExtensions =
-        ".pdf,.doc,.docx,.dot,.dotx,.rtf,.xlsx,.xls,.pptx,.ppt,.jpg,.jpeg,.png,.html,.htm,.xps,.md";
+    public const int MaxFileBytes = 30_000_000;
 
-    public string ApiBaseUrl { get; private set; } = "";
+    /// <summary>Formats the conversion API accepts.</summary>
+    public static readonly string[] Extensions =
+    [
+        ".pdf", ".doc", ".docx", ".dot", ".dotx", ".rtf", ".xlsx", ".xls", ".pptx",
+        ".jpg", ".jpeg", ".png", ".html", ".htm", ".xps", ".md"
+    ];
 
-    public void OnGet()
-    {
-        ApiBaseUrl = (configuration["ApiBaseUrl"] ?? "http://localhost:5183").TrimEnd('/');
-    }
+    public static readonly string[] Groups = ["Word", "Excel", "PowerPoint", "PDF", "Images", "More"];
 }

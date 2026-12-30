@@ -16,6 +16,21 @@ namespace ConvertAndMergeDocumentsToPdf.Services;
 /// <summary>Syncfusion conversion and merge implementation.</summary>
 public sealed class DocumentMergeService : IDocumentMergeService
 {
+    private const float WatermarkOpacity = 0.20f;
+    private const float WatermarkWidthRatio = 0.12f;
+    private const float WatermarkEdgeInset = 12f;
+
+    private readonly IWebHostEnvironment _hostEnvironment;
+    private readonly ILogger<DocumentMergeService> _logger;
+
+    public DocumentMergeService(
+        IWebHostEnvironment hostEnvironment,
+        ILogger<DocumentMergeService> logger)
+    {
+        _hostEnvironment = hostEnvironment;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<byte[]> MergeAsync(IReadOnlyList<IFormFile> files, CancellationToken cancellationToken)
     {
@@ -30,9 +45,98 @@ public sealed class DocumentMergeService : IDocumentMergeService
             PdfDocumentBase.Merge(mergedDocument, loadedDocument);
         }
 
+        ApplyWatermark(mergedDocument);
+
         using MemoryStream outputStream = new();
         mergedDocument.Save(outputStream);
         return outputStream.ToArray();
+    }
+
+    /// <summary>
+    /// Adds the Syncfusion logo as a semi-transparent watermark in the
+    /// bottom-right of every page of the merged document. If the logo asset
+    /// cannot be loaded, the watermark is skipped and a warning is logged so
+    /// the merge still succeeds without a watermark instead of failing the
+    /// whole request.
+    /// </summary>
+    private void ApplyWatermark(PdfDocument document)
+    {
+        PdfBitmap? watermarkImage = LoadWatermarkImage();
+        if (watermarkImage is null)
+        {
+            _logger.LogWarning(
+                "Watermark skipped: syncfusion-primary-logo.png was not found in wwwroot.");
+            return;
+        }
+
+        try
+        {
+            float imageAspectRatio = watermarkImage.Height / (float)watermarkImage.Width;
+
+            foreach (PdfPageBase page in document.Pages)
+            {
+                SizeF clientSize = page.Graphics.ClientSize;
+                float targetWidth = clientSize.Width * WatermarkWidthRatio;
+                float targetHeight = targetWidth * imageAspectRatio;
+                float x = Math.Max(0f, clientSize.Width - targetWidth - WatermarkEdgeInset);
+                float y = Math.Max(0f, clientSize.Height - targetHeight - WatermarkEdgeInset);
+                RectangleF watermarkRect = new(x, y, targetWidth, targetHeight);
+
+                PdfGraphics graphics = page.Graphics;
+                PdfGraphicsState state = graphics.Save();
+                try
+                {
+                    graphics.SetTransparency(WatermarkOpacity);
+                    graphics.DrawImage(watermarkImage, watermarkRect);
+                }
+                finally
+                {
+                    graphics.Restore(state);
+                }
+            }
+        }
+        finally
+        {
+            watermarkImage.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Loads <c>syncfusion-primary-logo.png</c> once per merge request from the
+    /// web root. Returns <langword>null"/> when the file is missing or unreadable.
+    /// </summary>
+    private PdfBitmap? LoadWatermarkImage()
+    {
+        string? webRootPath = _hostEnvironment.WebRootPath;
+        if (string.IsNullOrWhiteSpace(webRootPath))
+        {
+            return null;
+        }
+
+        string logoPath = System.IO.Path.Combine(webRootPath, "syncfusion-primary-logo.png");
+        if (!System.IO.File.Exists(logoPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            FileStream imageStream = new(logoPath, FileMode.Open, FileAccess.Read);
+            try
+            {
+                return new PdfBitmap(imageStream);
+            }
+            catch
+            {
+                imageStream.Dispose();
+                throw;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load watermark image from {LogoPath}.", logoPath);
+            return null;
+        }
     }
 
     private async Task<MemoryStream> ConvertToPdfAsync(IFormFile file, CancellationToken cancellationToken)
@@ -44,7 +148,7 @@ public sealed class DocumentMergeService : IDocumentMergeService
             ".pdf" => await GetPdfStream(file, cancellationToken),
             ".doc" or ".docx" or ".dot" or ".dotx" or ".rtf" => ConvertWordToPdf(file),
             ".xlsx" or ".xls" => ConvertExcelToPdf(file),
-            ".pptx" or ".ppt" => ConvertPowerPointToPdf(file),
+            ".pptx" => ConvertPowerPointToPdf(file),
             ".jpg" or ".jpeg" or ".png" => ConvertImageToPdf(file),
             ".html" or ".htm" => await ConvertHtmlToPdf(file, cancellationToken),
             ".xps" => ConvertXpsToPdf(file),

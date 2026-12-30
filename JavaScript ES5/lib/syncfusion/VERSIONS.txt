@@ -1,0 +1,14 @@
+Syncfusion EJ2 files, copied from the npm packages below (dist/global).
+@syncfusion/ej2-base 35.2.15
+@syncfusion/ej2-data 35.2.12
+@syncfusion/ej2-buttons 35.2.12
+@syncfusion/ej2-splitbuttons 35.2.12
+@syncfusion/ej2-lists 35.2.12
+@syncfusion/ej2-popups 35.2.17
+@syncfusion/ej2-inputs 35.2.17
+@syncfusion/ej2-navigations 35.2.15
+@syncfusion/ej2-notifications 35.2.17
+@syncfusion/ej2-material3-theme 35.2.17
+
+material3.css holds only the Material 3 styles for AppBar, Button, Card, Message, Spinner, Toast and Uploader,
+compiled from @syncfusion/ej2-material3-theme without the web font.

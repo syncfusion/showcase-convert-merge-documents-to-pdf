@@ -17,7 +17,8 @@ if (!string.IsNullOrWhiteSpace(syncfusionLicenseKey))
     Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(syncfusionLicenseKey);
 }
 
-
+// Drop blanks and "*". A wildcard cannot be combined with AllowCredentials, and
+// an empty production list means the host writes the headers.
 var corsOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
     .Where(origin => !string.IsNullOrWhiteSpace(origin))
     .Select(origin => origin.Trim().TrimEnd('/'))
@@ -55,6 +56,8 @@ if (enableAppCors)
 var app = builder.Build();
 
 // Dev clients call http://localhost:5183 (Blazor HttpClient, Vite and Angular proxies).
+// The https launch profile would otherwise 307 that POST onto the dev certificate,
+// which the server-side HttpClient rejects.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler();
@@ -70,7 +73,6 @@ if (enableAppCors)
 app.UseAuthorization();
 app.MapControllers();
 
-//For linux runtime environment
 BlinkDependencyInstaller.Install(app.Logger, app.Environment.ContentRootPath);
 
 app.Run();

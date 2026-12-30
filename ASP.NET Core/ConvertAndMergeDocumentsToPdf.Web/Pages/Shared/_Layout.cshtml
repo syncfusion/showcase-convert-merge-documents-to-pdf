@@ -3,24 +3,33 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Upload Word, Excel, PowerPoint, HTML, Markdown, XPS, images, or PDF and merge them into one PDF." />
+    <meta name="description" content="Convert your documents and images, then combine them into a single PDF." />
     <title>@ViewData["Title"]</title>
-    <link rel="stylesheet" href="https://cdn.syncfusion.com/ej2/34.2.8/material3.css" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/syncfusion/material3.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <script src="https://cdn.syncfusion.com/ej2/34.2.8/dist/ej2.min.js"></script>
-    <link rel="icon" type="image/x-icon" href="~/favicon.svg">
+    <script src="~/lib/syncfusion/ej2-base.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-data.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-buttons.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-splitbuttons.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-lists.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-popups.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-inputs.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-navigations.min.js" asp-append-version="true"></script>
+    <script src="~/lib/syncfusion/ej2-notifications.min.js" asp-append-version="true"></script>
 </head>
 <body>
     <ejs-appbar id="appbar" colorMode="Light" isSticky="true">
         <e-content-template>
-            <a href="/" aria-label="Syncfusion">
-                <div class="syncfusion-logo"></div>
-            </a>
-            <span class="appbar-title">Convert &amp; Merge Documents to PDF</span>
+            <a href="~/" aria-label="Syncfusion"><div class="syncfusion-logo"></div></a>
+            <span class="appbar-title">PDF Converter &amp; Merger</span>
+            <ejs-button id="themeSwitch" type="button" cssClass="e-flat theme-switch" content="Dark" aria-label="Switch to dark theme"></ejs-button>
         </e-content-template>
     </ejs-appbar>
     @RenderBody()
-    @await RenderSectionAsync("Scripts", required: false)
     <ejs-scripts></ejs-scripts>
+    @* Page scripts run last, when the controls above exist. *@
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

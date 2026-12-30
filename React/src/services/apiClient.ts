@@ -17,7 +17,6 @@ export const ACCEPTED_EXTENSIONS = [
   '.xlsx',
   '.xls',
   '.pptx',
-  '.ppt',
   '.jpg',
   '.jpeg',
   '.png',
