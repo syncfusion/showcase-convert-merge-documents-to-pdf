@@ -436,3 +436,45 @@ body {
     height: 44px;
   }
 }
+
+/* Theme button. The title gives way to it on phones. */
+.e-appbar .theme-switch:hover {
+  background-color: #6483ff30;
+}
+
+.e-appbar .theme-switch:focus-visible {
+  outline: 3px solid #4263ee;
+  outline-offset: 2px;
+}
+
+@media (max-width: 580px) {
+  .appbar-title {
+    display: none;
+  }
+
+  .e-appbar .theme-switch {
+    margin-left: auto;
+  }
+}
+
+/* Dark theme. index.html applies the saved choice before the first paint. */
+.dark { background: #0f172a; color: #f1f5f9; color-scheme: dark; }
+.dark .card, .dark .e-appbar { background: #1e293b; color: #f1f5f9; }
+.dark .syncfusion-logo { filter: brightness(0) invert(1); }
+.dark :is(.hero__title, .dropzone__title, .theme-switch.e-btn, .appbar-title) { color: #f8fafc; }
+.dark :is(.hero__tagline, .dropzone__subtitle, .formats-row, .formats-row__dot, .formats-details, .formats-details summary, .card-footer__hint, .loading__text, .stepper__step) { color: #cbd5e1; }
+.dark .stepper__step:is([data-state='active'], [data-state='done']) { color: #b5c5ff; }
+.dark .stepper__step[data-state='active'] .stepper__marker { color: #b5c5ff; border-color: currentColor; }
+/* Material 3 gives focused buttons a light background, which would hide the light label. */
+.dark .e-appbar .theme-switch.e-btn:is(:focus, :hover, :active) { background-color: #6483ff30; color: #f8fafc; }
+.dark .dropzone { background: #172039; border-color: #97abff; }
+.dark .dropzone.e-upload-drag-hover { background: #263a64; }
+.dark .dropzone__icon { filter: brightness(1.8); }
+.dark .error { color: #fecaca; background: #451a1a; border-color: #b91c1c; }
+.dark .uploader-host .e-upload .e-upload-files,
+.dark .uploader-host .e-upload .e-upload-files .e-upload-file-list { background: #1e293b; border-color: #64748b; }
+.dark .uploader-host .e-upload .e-upload-files .e-upload-file-list :is(.e-file-name, .e-file-type, .e-file-size, .e-file-remove-btn) { color: #e2e8f0; }
+.dark .uploader-host .e-upload .e-upload-files .e-upload-file-list .e-file-remove-btn:hover { background: #334155; }
+.dark .create-pdf-btn.e-btn:disabled { background: #334155; color: #cbd5e1; }
+/* The control's 1px border leaves light corner pixels on dark surfaces. Keep its size with padding. */
+.dark .create-pdf-btn.e-btn { border: 0; padding: 9px 17px; }

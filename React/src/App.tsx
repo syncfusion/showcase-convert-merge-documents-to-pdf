@@ -23,6 +23,8 @@ interface SelectedFile {
 }
 
 const DOWNLOAD_FILENAME = 'MergedDocument.pdf';
+/** Shared by every platform of this app, so the choice follows the visitor. */
+const THEME_KEY = 'convert-and-merge-documents-to-pdf-theme';
 const ACCEPTED_SET = new Set(ACCEPTED_EXTENSIONS.map((e) => e.toLowerCase()));
 const ACCEPT_ATTR = ACCEPTED_EXTENSIONS.join(',');
 
@@ -33,6 +35,7 @@ function App() {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   // EJ2 `dropArea` must be passed after the element mounts (skill gotcha).
   const [dropAreaEl, setDropAreaEl] = useState<HTMLElement | null>(null);
   const uploaderRef = useRef<UploaderComponent | null>(null);
@@ -48,6 +51,16 @@ function App() {
     showSpinner(host);
     return () => hideSpinner(host);
   }, [loading]);
+
+  const onToggleTheme = useCallback(() => {
+    const next = document.documentElement.classList.toggle('dark');
+    setDark(next);
+    try {
+      localStorage.setItem(THEME_KEY, next ? 'dark' : 'light');
+    } catch {
+      // Storage may be blocked. The theme still changes for this visit.
+    }
+  }, []);
 
   // Hand the custom dashed dropzone to the Uploader as its drop target.
   useEffect(() => {
@@ -171,6 +184,13 @@ function App() {
         <div className="syncfusion-logo" />
       </a>
       <span className="appbar-title">PDF Converter & Merger</span>
+      <ButtonComponent
+        type="button"
+        cssClass="e-flat theme-switch"
+        content={dark ? 'Light' : 'Dark'}
+        aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+        onClick={onToggleTheme}
+      />
     </AppBarComponent>
     <div className="app-root">
       <header className="hero">

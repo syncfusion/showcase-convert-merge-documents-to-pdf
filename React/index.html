@@ -17,6 +17,12 @@
     <meta name="twitter:description" content="Upload Word, Excel, PowerPoint, HTML, Markdown, XPS, images, or PDF and merge them into one PDF." />
     <meta name="twitter:image" content="https://cdn.syncfusion.com/showcase/images/convert-and-merge-documents-to-pdf-banner.webp" />
     <meta name="robots" content="index, follow" />
+    <script>
+      // Apply a saved dark theme before the first paint.
+      try {
+        if (localStorage.getItem('convert-and-merge-documents-to-pdf-theme') === 'dark') document.documentElement.classList.add('dark');
+      } catch { /* Storage may be blocked. */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>
